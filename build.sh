@@ -19,6 +19,9 @@ flutter pub get >/dev/null
 flutter build web --release --base-href /app/ --pwa-strategy=none --no-web-resources-cdn
 
 BUILD="${COMMIT}-$(date +%Y%m%d%H%M%S)"
+# Files the service worker saves on the phone at install (skwasm is unused by this JavaScript build).
+PRECACHE="$(cd build/web && find . -type f ! -name sw.js ! -path './skwasm*' ! -path './canvaskit/skwasm*' ! -name '*.map' ! -name '*.symbols' | sed 's|^\./||' | sort | sed 's/.*/"&"/' | paste -sd, -)"
+sed -i "s|__PRECACHE__|[${PRECACHE}]|" build/web/sw.js
 sed -i "s/__BUILD__/${BUILD}/g" build/web/sw.js build/web/index.html
 cp -r build/web ../../dist/app
 echo "$BUILD" > ../../dist/app/version.txt

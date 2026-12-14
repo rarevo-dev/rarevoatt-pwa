@@ -1,7 +1,8 @@
 // RarevoAtt web app service worker: works offline (app files cached on the phone) and shows push notifications.
 const VERSION = '__BUILD__';
 const CACHE = 'rarevoatt-' + VERSION;
-const CORE = ['./', 'index.html', 'flutter_bootstrap.js', 'main.dart.js', 'manifest.json', 'simplewebauthn-browser.umd.min.js', 'icons/Icon-192.png', 'favicon.png'];
+// Every app file (filled in by build.sh), so the app opens with no internet after the first visit.
+const CORE = ['./', ...__PRECACHE__];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
