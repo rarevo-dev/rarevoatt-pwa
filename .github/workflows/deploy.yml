@@ -1,0 +1,39 @@
+name: Build & deploy web app
+
+# Every push to main builds the web app from rarevoatt-mobile (branch/tag in MOBILE_REF) and publishes it
+# at https://att.rarevoindia.com/app/. Only the web app's files on the VPS change.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: rarevoatt-mobile branch or tag (default: MOBILE_REF)
+        required: false
+
+concurrency: { group: deploy-vps, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Build
+        run: ./build.sh ${{ inputs.ref }}
+      - name: Deploy
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && echo "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id && echo "$KNOWN" > ~/.ssh/known_hosts
+          tar -czf web.tgz -C dist app -C ../deploy nginx.conf
+          scp -i ~/.ssh/id -P 7576 web.tgz root@103.135.230.70:/tmp/rarevoatt-web.tgz
+          ssh -i ~/.ssh/id -p 7576 root@103.135.230.70 'set -e
+            cd /opt/rarevoatt && mkdir -p pwa/next && rm -rf pwa/next/* && tar -xzf /tmp/rarevoatt-web.tgz -C pwa/next && rm /tmp/rarevoatt-web.tgz
+            mv pwa/next/nginx.conf pwa/nginx.conf
+            mkdir -p pwa/html && rm -rf pwa/html/app.old && { [ -d pwa/html/app ] && mv pwa/html/app pwa/html/app.old || true; } && mv pwa/next/app pwa/html/app && rm -rf pwa/html/app.old
+            docker compose up -d pwa && docker compose exec -T pwa nginx -s reload && cat pwa/html/app/version.txt'
+      - name: Health check
+        run: curl -fsS --retry 6 --retry-delay 10 --retry-all-errors https://att.rarevoindia.com/app/version.txt

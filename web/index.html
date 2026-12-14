@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="RarevoAtt employee attendance">
+  <meta name="theme-color" content="#16845B">
+  <!-- iPhone: full-screen app when opened from the home screen -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="RarevoAtt">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>RarevoAtt</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #fff; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font: 500 14px -apple-system, system-ui, sans-serif; color: #77817A; transition: opacity .3s; }
+    #splash img { width: 96px; height: 96px; border-radius: 22px; }
+    #splash .bar { width: 120px; height: 3px; background: #E9F5EE; border-radius: 2px; overflow: hidden; }
+    #splash .bar i { display: block; width: 40%; height: 100%; background: #16845B; animation: s 1s ease-in-out infinite alternate; }
+    @keyframes s { to { transform: translateX(150%); } }
+  </style>
+  <script src="simplewebauthn-browser.umd.min.js"></script>
+  <script>
+    // Helpers the Flutter app calls (lib/services/web_bridge_web.dart in rarevoatt-mobile).
+    window.rvaIsStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    window.rvaNotificationPermission = () => ('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window) ? Notification.permission : 'unsupported';
+    const b64ToBytes = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+    window.rvaPushSubscribe = async (key) => {
+      if (rvaNotificationPermission() === 'unsupported') return null;
+      if (await Notification.requestPermission() !== 'granted') return null;
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      return JSON.stringify(sub);
+    };
+    window.rvaShowNotification = async (title, body, payload) => {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(title, { body, icon: 'icons/Icon-192.png', badge: 'icons/Icon-192.png', tag: payload || title, data: { type: payload || '' } });
+    };
+    // Offline support and push notifications.
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=__BUILD__', { scope: './' }));
+    window.addEventListener('flutter-first-frame', () => { const s = document.getElementById('splash'); if (s) { s.style.opacity = 0; setTimeout(() => s.remove(), 300); } });
+  </script>
+</head>
+<body>
+  <div id="splash"><img src="icons/Icon-192.png" alt=""><div class="bar"><i></i></div>Loading RarevoAtt…</div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Added to /opt/rarevoatt/docker-compose.yml on the VPS (service "pwa"); the admin container forwards /app/ to it.
+  pwa:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./pwa/html:/usr/share/nginx/html:ro
+      - ./pwa/nginx.conf:/etc/nginx/conf.d/default.conf:ro
