@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: rarevoatt-mobile branch or tag (default: MOBILE_REF)
+        description: "rarevoatt-mobile branch or tag (default: MOBILE_REF)"
         required: false
 
 concurrency: { group: deploy-vps, cancel-in-progress: false }
